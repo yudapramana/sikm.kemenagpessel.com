@@ -766,9 +766,14 @@ Route::get('/get/rekapitulasi/{tipe_survey}/{year}', function ($tipe_survey, $ye
 
     return Datatables::of($rekap)
         ->addIndexColumn()
-        ->addColumn('aksi', function ($layanan) {
-            $btn = '<a class="badge badge-primary nav-link text-white">detail</a>&nbsp;&nbsp;';
-            $btn .= '<a class="badge badge-secondary nav-link text-white">grafik</a>';
+        ->addColumn('aksi', function ($row) use ($tipe_survey, $year) {
+            $idLayanan = (int) $row->id_layanan;
+            $namaLayanan = e(optional($row->layanan)->name ?? '');
+            $urlTabulasi = '/api/cetak_tabulasi_layanan/' . $tipe_survey . '/' . $year . '/' . $idLayanan;
+
+            // Tombol "Detail" ditangani Vue (modal), "Cetak Tabulasi" dibuka di tab baru
+            $btn = '<a href="#" class="btn-aksi-layanan btn-aksi-detail" data-id-layanan="' . $idLayanan . '" data-nama-layanan="' . $namaLayanan . '">Detail</a>';
+            $btn .= '<a href="' . e($urlTabulasi) . '" target="_blank" rel="noopener noreferrer" class="btn-aksi-layanan btn-aksi-cetak">Cetak Tabulasi</a>';
 
             return $btn;
         })
@@ -1794,4 +1799,261 @@ Route::get('/cetak_hasil/{tipe_survey}/{year}/{quarter?}', function ($tipe_surve
 });
 
 
+// =====================================================================
+// REKAP PER LAYANAN
+// - GET /api/detail-layanan/{tipe_survey}/{year}/{id_layanan}/{quarter?}
+//       -> JSON rincian satu layanan (dipakai modal "Detail" di RekapTahunan.vue)
+// - GET /api/cetak_tabulasi_layanan/{tipe_survey}/{year}/{id_layanan}/{quarter?}
+//       -> halaman cetak tabulasi khusus satu layanan (dibuka di tab baru)
+// =====================================================================
 
+// Ambil survey approved milik satu layanan (setahun penuh atau satu triwulan)
+$ambilSurveyLayanan = function ($year, $id_layanan, $quarter = null) {
+    $query = \App\Models\Survey::where('status', 'approved')
+        ->where('id_layanan', $id_layanan);
+
+    if ($quarter) {
+        $startMonth = (((int) $quarter - 1) * 3) + 1;
+        $startDate = Carbon::create((int) $year, $startMonth, 1)->startOfQuarter();
+        $endDate = Carbon::create((int) $year, $startMonth, 1)->endOfQuarter();
+
+        $query->whereBetween('submitted_at', [
+            $startDate->format('Y-m-d') . ' 00:00:00',
+            $endDate->format('Y-m-d') . ' 23:59:59',
+        ]);
+    } else {
+        $query->whereYear('submitted_at', $year);
+    }
+
+    return $query->get();
+};
+
+// Kategori mutu pelayanan berdasarkan nilai index
+$mutuLayanan = function ($nilai) {
+    if ($nilai >= 3.26) {
+        return 'A (Sangat Baik)';
+    }
+    if ($nilai >= 2.51) {
+        return 'B (Baik)';
+    }
+    if ($nilai >= 1.76) {
+        return 'C (Kurang Baik)';
+    }
+    return 'D (Buruk)';
+};
+
+// Hitung rekap per unsur (rumus sama dengan cetak_hasil / cetak_tabulasi),
+// aman terhadap layanan yang belum punya responden (tidak ada pembagian nol).
+$hitungUnsurLayanan = function ($surveys, $tipe_survey) {
+    $adder = $tipe_survey == 'ikm' ? 1 : 10;
+    $divider = $tipe_survey == 'ikm' ? 9 : 6;
+    $jumlah = $surveys->count();
+
+    $unsur = \App\Models\Question::where('tipe', $tipe_survey)->get()
+        ->map(function ($item, $key) use ($adder) {
+            return [
+                'key' => $key + $adder,
+                'unsur' => $item->factor,
+            ];
+        })
+        ->all();
+
+    $nilai = 0;
+    $summedTotal = 0;
+    $summedAvg = 0;
+    $summedWeighted = 0;
+
+    foreach ($unsur as $i => $item) {
+        $col = 'answer_' . $item['key'];
+
+        $summed = $surveys->sum($col);
+        $average = $jumlah > 0 ? number_format($summed / $jumlah, 3) : number_format(0, 3);
+        $weightedAverage = number_format($average * (1 / $divider), 3);
+        $konversiUnsur = number_format((($average / 4) * 100), 2);
+
+        // Sebaran jawaban skor 1 s/d 4
+        $distribusi = [];
+        foreach ([1, 2, 3, 4] as $skor) {
+            $distribusi[$skor] = $surveys->filter(function ($s) use ($col, $skor) {
+                return (int) $s->{$col} === $skor;
+            })->count();
+        }
+
+        $unsur[$i]['summed'] = $summed;
+        $unsur[$i]['counted'] = $jumlah;
+        $unsur[$i]['average'] = $average;
+        $unsur[$i]['weighted_average'] = $weightedAverage;
+        $unsur[$i]['weighted'] = $konversiUnsur;
+        $unsur[$i]['distribusi'] = $distribusi;
+
+        $nilai += $weightedAverage;
+        $summedTotal += $summed;
+        $summedAvg += $average;
+        $summedWeighted += $konversiUnsur;
+    }
+
+    return [
+        'unsur' => $unsur,
+        'nilai_unsur' => $nilai,
+        'summed_total' => $summedTotal,
+        'summed_avg' => number_format($summedAvg / $divider, 5),
+        'summed_weighted' => number_format($summedWeighted / $divider, 5),
+    ];
+};
+
+// ---------------------------------------------------------------------
+// Detail satu layanan (JSON, untuk modal)
+// ---------------------------------------------------------------------
+Route::get('/detail-layanan/{tipe_survey}/{year}/{id_layanan}/{quarter?}', function ($tipe_survey, $year, $id_layanan, $quarter = null) use ($ambilSurveyLayanan, $mutuLayanan, $hitungUnsurLayanan) {
+
+    $layanan = \App\Models\DaftarLayanan::where('id_layanan', $id_layanan)->first();
+    if (!$layanan) {
+        return response()->json(['message' => 'Layanan tidak ditemukan'], 404);
+    }
+
+    $surveys = $ambilSurveyLayanan($year, $id_layanan, $quarter);
+    $jumlah = $surveys->count();
+
+    // Index pelayanan: rata-rata nilai individu (sama dengan yang tampil di tabel rekap)
+    $kolomNilai = 'nilai_' . $tipe_survey;
+    $index = $jumlah > 0 ? number_format($surveys->sum($kolomNilai) / $jumlah, 2) : number_format(0, 2);
+    $konversi = number_format((($index / 4) * 100), 2);
+    $mutu = $jumlah > 0 ? $mutuLayanan((float) $index) : '-';
+
+    $hitung = $hitungUnsurLayanan($surveys, $tipe_survey);
+
+    // Rangkuman responden
+    $genderArr = [
+        'Laki-laki' => 0,
+        'Perempuan' => 0,
+    ];
+    $ageArr = [
+        'Dibawah 20 Tahun' => 0,
+        '21 s/d 30 Tahun' => 0,
+        '31 s/d 40 Tahun' => 0,
+        '41 s/d 50 Tahun' => 0,
+        'Diatas 50 Tahun' => 0,
+    ];
+    $educationArr = [
+        'SD' => 0,
+        'SMP atau Sederajat' => 0,
+        'SMA atau Sederajat' => 0,
+        'Diploma' => 0,
+        'Strata 1 (S1)' => 0,
+        'Strata 2 (S2)' => 0,
+        'Strata 3 (S3)' => 0,
+    ];
+    $workArr = [
+        'ASN / TNI / POLRI' => 0,
+        'Pegawai Swasta' => 0,
+        'Wiraswasta' => 0,
+        'Tenaga Honor / Ahli / Kontrak' => 0,
+        'Pelajar / Mahasiswa' => 0,
+        'Lainnya' => 0,
+    ];
+
+    // array_merge_recursive_distinct menerima parameter by reference,
+    // jadi argumennya harus variabel (bukan hasil pemanggilan fungsi).
+    $gender = $surveys->countBy('gender')->toArray();
+    $genderMerged = array_merge_recursive_distinct($genderArr, $gender);
+
+    $age = $surveys->countBy('age')->toArray();
+    $ageMerged = array_merge_recursive_distinct($ageArr, $age);
+
+    $education = $surveys->countBy('education')->toArray();
+    $educationMerged = array_merge_recursive_distinct($educationArr, $education);
+
+    $work = $surveys->countBy('work')->toArray();
+    $workMerged = array_merge_recursive_distinct($workArr, $work);
+
+    $rangkuman_responden = [
+        'total_responden' => $jumlah,
+        'gender' => $genderMerged,
+        'age' => $ageMerged,
+        'education' => $educationMerged,
+        'work' => $workMerged,
+    ];
+
+    // Rincian per triwulan (hanya untuk tampilan setahun penuh)
+    $perTriwulan = [];
+    if (!$quarter) {
+        $byQuarter = $surveys->groupBy(function ($s) {
+            return Carbon::parse($s->submitted_at)->quarter;
+        });
+
+        foreach ([1, 2, 3, 4] as $q) {
+            $qSurveys = $byQuarter->get($q, collect());
+            $qJumlah = $qSurveys->count();
+            $qIndex = $qJumlah > 0 ? number_format($qSurveys->sum($kolomNilai) / $qJumlah, 2) : number_format(0, 2);
+
+            $perTriwulan[] = [
+                'triwulan' => $q,
+                'jumlah_responden' => $qJumlah,
+                'index_pelayanan' => $qIndex,
+                'konversi' => number_format((($qIndex / 4) * 100), 2),
+                'mutu_pelayanan' => $qJumlah > 0 ? $mutuLayanan((float) $qIndex) : '-',
+            ];
+        }
+    }
+
+    return response()->json([
+        'layanan' => [
+            'id_layanan' => $layanan->id_layanan,
+            'name' => $layanan->name,
+            'unit' => optional($layanan->unit)->name,
+        ],
+        'tipe_survey' => $tipe_survey,
+        'year' => $year,
+        'quarter' => $quarter,
+        'total_responden' => $jumlah,
+        'index_pelayanan' => $index,
+        'konversi' => $konversi,
+        'mutu_pelayanan' => $mutu,
+        'nilai_unsur' => number_format($hitung['nilai_unsur'], 2),
+        'factored_recapitulation' => $hitung['unsur'],
+        'rangkuman_responden' => $rangkuman_responden,
+        'per_triwulan' => $perTriwulan,
+    ]);
+})->where([
+    'tipe_survey' => 'ikm|ipk',
+    'year' => '[0-9]{4}',
+    'id_layanan' => '[0-9]+',
+    'quarter' => '[1-4]',
+]);
+
+// ---------------------------------------------------------------------
+// Cetak tabulasi satu layanan (view yang sama dengan cetak_tabulasi)
+// ---------------------------------------------------------------------
+Route::get('/cetak_tabulasi_layanan/{tipe_survey}/{year}/{id_layanan}/{quarter?}', function ($tipe_survey, $year, $id_layanan, $quarter = null) use ($ambilSurveyLayanan, $hitungUnsurLayanan) {
+
+    $layanan = \App\Models\DaftarLayanan::where('id_layanan', $id_layanan)->first();
+    if (!$layanan) {
+        abort(404, 'Layanan tidak ditemukan');
+    }
+
+    $surveys = $ambilSurveyLayanan($year, $id_layanan, $quarter);
+    $hitung = $hitungUnsurLayanan($surveys, $tipe_survey);
+
+    $data = [
+        'surveys' => $surveys,
+        'unsur_sikm' => $hitung['unsur'],
+        'summed_total' => $hitung['summed_total'],
+        'summed_avg' => $hitung['summed_avg'],
+        'summed_weighted' => $hitung['summed_weighted'],
+
+        // Tambahan (bisa dipakai di blade untuk judul halaman)
+        'layanan_name' => $layanan->name,
+        'nama_unit' => optional($layanan->unit)->name,
+        'id_layanan' => $id_layanan,
+        'year' => $year,
+        'tipe_survey' => $tipe_survey,
+        'quarter' => $quarter,
+    ];
+
+    return view('cetak_tabulasi', $data);
+})->where([
+    'tipe_survey' => 'ikm|ipk',
+    'year' => '[0-9]{4}',
+    'id_layanan' => '[0-9]+',
+    'quarter' => '[1-4]',
+]);

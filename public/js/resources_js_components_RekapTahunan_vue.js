@@ -62,6 +62,21 @@ datatables_net_vue3__WEBPACK_IMPORTED_MODULE_5__["default"].use(datatables_net_b
       loading: false,
       disabled: false,
       editModal: false,
+      detailToken: 0,
+      romawi: {
+        1: 'I',
+        2: 'II',
+        3: 'III',
+        4: 'IV'
+      },
+      detailModal: {
+        show: false,
+        loading: false,
+        error: '',
+        id_layanan: null,
+        nama: '',
+        data: null
+      },
       columns: [{
         data: 'DT_RowIndex',
         className: "text-center fontsmaller smallfont"
@@ -94,28 +109,71 @@ datatables_net_vue3__WEBPACK_IMPORTED_MODULE_5__["default"].use(datatables_net_b
       this.$store.dispatch('auth/logout');
       this.$router.push('/login');
     },
-    loadData: function loadData() {
+    onAksiClick: function onAksiClick(e) {
+      // Tombol "Detail" dibuat dari HTML server (DataTables), jadi ditangani lewat event delegation
+      var el = e.target.closest ? e.target.closest('.btn-aksi-detail') : null;
+      if (!el) return;
+      e.preventDefault();
+      this.openDetail(el.dataset.idLayanan, el.dataset.namaLayanan);
+    },
+    openDetail: function openDetail(idLayanan, nama) {
       var _this = this;
+      var token = ++this.detailToken;
+      this.detailModal = {
+        show: true,
+        loading: true,
+        error: '',
+        id_layanan: idLayanan,
+        nama: nama,
+        data: null
+      };
+      document.body.style.overflow = 'hidden';
+      document.addEventListener('keydown', this.onEscKey);
+      axios.get('/api/detail-layanan/' + this.tipe_survey + '/' + this.year + '/' + idLayanan).then(function (response) {
+        if (token !== _this.detailToken) return;
+        _this.detailModal.data = response.data;
+        if (response.data.layanan && response.data.layanan.name) {
+          _this.detailModal.nama = response.data.layanan.name;
+        }
+      })["catch"](function () {
+        if (token !== _this.detailToken) return;
+        _this.detailModal.error = 'Gagal memuat detail layanan. Silakan coba lagi.';
+      })["finally"](function () {
+        if (token !== _this.detailToken) return;
+        _this.detailModal.loading = false;
+      });
+    },
+    closeDetail: function closeDetail() {
+      this.detailToken++;
+      this.detailModal.show = false;
+      document.body.style.overflow = '';
+      document.removeEventListener('keydown', this.onEscKey);
+    },
+    onEscKey: function onEscKey(e) {
+      if (e.key === 'Escape') this.closeDetail();
+    },
+    loadData: function loadData() {
+      var _this2 = this;
       axios.get('/api/get/rekapitulasi/' + this.$route.query.tipe_survey + '/' + this.$route.query.year).then(function (response) {
         console.log('response getRekapTahunan');
         console.log(response.data);
-        _this.data = response.data.data;
-        _this.factored_recapitulation = response.data.factored_recapitulation;
-        _this.nilai_sikm = response.data.nilai_sikm;
-        _this.konversi = response.data.konversi;
-        _this.mutu_pelayanan = response.data.mutu_pelayanan;
-        _this.rangkuman_responden = response.data.rangkuman_responden;
-        _this.gender = response.data.rangkuman_responden.gender;
-        _this.age = response.data.rangkuman_responden.age;
-        _this.education = response.data.rangkuman_responden.education;
-        _this.work = response.data.rangkuman_responden.work;
-        _this.$Progress.finish();
+        _this2.data = response.data.data;
+        _this2.factored_recapitulation = response.data.factored_recapitulation;
+        _this2.nilai_sikm = response.data.nilai_sikm;
+        _this2.konversi = response.data.konversi;
+        _this2.mutu_pelayanan = response.data.mutu_pelayanan;
+        _this2.rangkuman_responden = response.data.rangkuman_responden;
+        _this2.gender = response.data.rangkuman_responden.gender;
+        _this2.age = response.data.rangkuman_responden.age;
+        _this2.education = response.data.rangkuman_responden.education;
+        _this2.work = response.data.rangkuman_responden.work;
+        _this2.$Progress.finish();
       });
       axios.get('/api/unit-rekap-tahunan/' + this.$route.query.tipe_survey + '/' + this.$route.query.year).then(function (response) {
         console.log('response rekapUnitTriwulan');
         console.log(response.data);
-        _this.dataunit = response.data;
-        _this.$Progress.finish();
+        _this2.dataunit = response.data;
+        _this2.$Progress.finish();
       });
     }
   },
@@ -128,6 +186,9 @@ datatables_net_vue3__WEBPACK_IMPORTED_MODULE_5__["default"].use(datatables_net_b
 }, _defineProperty(_name$components$data, "mounted", function mounted() {
   this.loadData();
   // alert(this.$route.query.year);
+}), _defineProperty(_name$components$data, "beforeUnmount", function beforeUnmount() {
+  document.body.style.overflow = '';
+  document.removeEventListener('keydown', this.onEscKey);
 }), _defineProperty(_name$components$data, "watch", {
   '$route.query.tipe_survey': {
     handler: function handler(tipe_survey) {
@@ -491,10 +552,7 @@ var _hoisted_67 = {
     "text-transform": "uppercase"
   }
 };
-var _hoisted_68 = {
-  "class": "col-12"
-};
-var _hoisted_69 = /*#__PURE__*/_withScopeId(function () {
+var _hoisted_68 = /*#__PURE__*/_withScopeId(function () {
   return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("thead", null, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", null, "No"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
     width: "35%",
     "class": "fontsmaller"
@@ -504,70 +562,442 @@ var _hoisted_69 = /*#__PURE__*/_withScopeId(function () {
     width: "15%"
   }, "Aksi")])], -1 /* HOISTED */);
 });
-var _hoisted_70 = /*#__PURE__*/_withScopeId(function () {
+var _hoisted_69 = /*#__PURE__*/_withScopeId(function () {
   return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tbody", null, null, -1 /* HOISTED */);
 });
-var _hoisted_71 = {
+var _hoisted_70 = {
   "class": "row justify-content-md-center"
 };
-var _hoisted_72 = {
+var _hoisted_71 = {
   "class": "col-lg"
 };
-var _hoisted_73 = {
+var _hoisted_72 = {
   "class": "card"
 };
-var _hoisted_74 = {
+var _hoisted_73 = {
   "class": "card-body"
 };
-var _hoisted_75 = {
+var _hoisted_74 = {
   type: "button",
   "class": "btn btn-primary p2 m-2"
 };
-var _hoisted_76 = ["href"];
-var _hoisted_77 = {
+var _hoisted_75 = ["href"];
+var _hoisted_76 = {
   type: "button",
   "class": "btn btn-secondary p2 m-2"
 };
-var _hoisted_78 = ["href"];
-var _hoisted_79 = {
+var _hoisted_77 = ["href"];
+var _hoisted_78 = {
   "class": "row"
 };
-var _hoisted_80 = {
+var _hoisted_79 = {
   "class": "col-lg"
 };
-var _hoisted_81 = {
+var _hoisted_80 = {
   "class": "card"
 };
-var _hoisted_82 = {
+var _hoisted_81 = {
   "class": "card-header"
 };
-var _hoisted_83 = /*#__PURE__*/_withScopeId(function () {
+var _hoisted_82 = /*#__PURE__*/_withScopeId(function () {
   return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h4", {
     "class": "card-title m-0"
   }, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createTextVNode)("Rekapitulasi per "), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("strong", null, "Seksi Unit")], -1 /* HOISTED */);
 });
-var _hoisted_84 = ["href"];
-var _hoisted_85 = {
+var _hoisted_83 = ["href"];
+var _hoisted_84 = {
   "class": "mb-3 text-center row"
 };
-var _hoisted_86 = {
+var _hoisted_85 = {
   "class": "card mb-4 shadow-sm"
 };
-var _hoisted_87 = {
+var _hoisted_86 = {
   "class": "card-header",
   style: {
     "height": "80px !important"
   }
 };
-var _hoisted_88 = {
+var _hoisted_87 = {
   "class": "my-0 font-weight-normal",
   style: {
     "font-size": "smaller !important"
   }
 };
-var _hoisted_89 = {
+var _hoisted_88 = {
   "class": "card-body"
 };
+var _hoisted_89 = {
+  "class": "dl-dialog",
+  role: "dialog",
+  "aria-modal": "true",
+  "aria-labelledby": "dl-title"
+};
+var _hoisted_90 = {
+  "class": "dl-header"
+};
+var _hoisted_91 = {
+  "class": "dl-sub"
+};
+var _hoisted_92 = {
+  key: 0
+};
+var _hoisted_93 = {
+  key: 1,
+  style: {
+    "color": "maroon"
+  }
+};
+var _hoisted_94 = {
+  id: "dl-title",
+  "class": "dl-title"
+};
+var _hoisted_95 = {
+  key: 0,
+  "class": "dl-sub"
+};
+var _hoisted_96 = {
+  "class": "dl-body"
+};
+var _hoisted_97 = {
+  key: 0,
+  "class": "text-center py-5"
+};
+var _hoisted_98 = {
+  key: 1,
+  "class": "text-center py-5",
+  style: {
+    "color": "#dc3545"
+  }
+};
+var _hoisted_99 = {
+  key: 2
+};
+var _hoisted_100 = {
+  "class": "dl-cards"
+};
+var _hoisted_101 = {
+  "class": "dl-card"
+};
+var _hoisted_102 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", {
+    "class": "dl-card-label"
+  }, "Index Pelayanan", -1 /* HOISTED */);
+});
+var _hoisted_103 = {
+  "class": "dl-card-value"
+};
+var _hoisted_104 = {
+  "class": "dl-card"
+};
+var _hoisted_105 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", {
+    "class": "dl-card-label"
+  }, "Konversi", -1 /* HOISTED */);
+});
+var _hoisted_106 = {
+  "class": "dl-card-value"
+};
+var _hoisted_107 = {
+  "class": "dl-card"
+};
+var _hoisted_108 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", {
+    "class": "dl-card-label"
+  }, "Mutu Pelayanan", -1 /* HOISTED */);
+});
+var _hoisted_109 = {
+  "class": "dl-card-value dl-card-value-sm"
+};
+var _hoisted_110 = {
+  "class": "dl-card"
+};
+var _hoisted_111 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", {
+    "class": "dl-card-label"
+  }, "Jumlah Responden", -1 /* HOISTED */);
+});
+var _hoisted_112 = {
+  "class": "dl-card-value"
+};
+var _hoisted_113 = {
+  key: 0,
+  "class": "text-center py-4 text-muted"
+};
+var _hoisted_114 = {
+  key: 1
+};
+var _hoisted_115 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h6", {
+    "class": "dl-section"
+  }, "Rekapitulasi per Unsur", -1 /* HOISTED */);
+});
+var _hoisted_116 = {
+  "class": "dl-scroll"
+};
+var _hoisted_117 = {
+  "class": "table table-bordered table-sm dl-table"
+};
+var _hoisted_118 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("thead", null, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    rowspan: "2",
+    "class": "text-center"
+  }, "No"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    rowspan: "2",
+    "class": "text-center"
+  }, "Unsur"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    rowspan: "2",
+    "class": "text-center"
+  }, "Total Nilai"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    rowspan: "2",
+    "class": "text-center"
+  }, "Nilai Rerata Unsur"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    rowspan: "2",
+    "class": "text-center"
+  }, "Nilai Rerata Tertimbang"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    rowspan: "2",
+    "class": "text-center"
+  }, "Konversi"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    colspan: "4",
+    "class": "text-center"
+  }, "Sebaran Jawaban (orang)")]), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "text-center"
+  }, "Skor 1"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "text-center"
+  }, "Skor 2"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "text-center"
+  }, "Skor 3"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "text-center"
+  }, "Skor 4")])], -1 /* HOISTED */);
+});
+var _hoisted_119 = {
+  "class": "text-center"
+};
+var _hoisted_120 = {
+  "class": "text-center"
+};
+var _hoisted_121 = {
+  "class": "text-center"
+};
+var _hoisted_122 = {
+  "class": "text-center"
+};
+var _hoisted_123 = {
+  "class": "text-center"
+};
+var _hoisted_124 = {
+  "class": "text-center"
+};
+var _hoisted_125 = {
+  "class": "text-center"
+};
+var _hoisted_126 = {
+  "class": "text-center"
+};
+var _hoisted_127 = {
+  "class": "text-center"
+};
+var _hoisted_128 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", {
+    colspan: "4",
+    "class": "text-right font-weight-bold"
+  }, "Total Nilai Rerata Tertimbang", -1 /* HOISTED */);
+});
+var _hoisted_129 = {
+  "class": "text-center font-weight-bold"
+};
+var _hoisted_130 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", {
+    colspan: "5"
+  }, null, -1 /* HOISTED */);
+});
+var _hoisted_131 = {
+  key: 0
+};
+var _hoisted_132 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h6", {
+    "class": "dl-section"
+  }, "Rincian per Triwulan", -1 /* HOISTED */);
+});
+var _hoisted_133 = {
+  "class": "dl-scroll"
+};
+var _hoisted_134 = {
+  "class": "table table-bordered table-sm dl-table"
+};
+var _hoisted_135 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("thead", null, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "text-center"
+  }, "Triwulan"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "text-center"
+  }, "Jumlah Responden"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "text-center"
+  }, "Index Pelayanan"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "text-center"
+  }, "Konversi"), /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "text-center"
+  }, "Mutu Pelayanan")])], -1 /* HOISTED */);
+});
+var _hoisted_136 = {
+  "class": "text-center"
+};
+var _hoisted_137 = {
+  "class": "text-center"
+};
+var _hoisted_138 = {
+  "class": "text-center"
+};
+var _hoisted_139 = {
+  "class": "text-center"
+};
+var _hoisted_140 = {
+  "class": "text-center"
+};
+var _hoisted_141 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h6", {
+    "class": "dl-section"
+  }, "Rangkuman Hasil", -1 /* HOISTED */);
+});
+var _hoisted_142 = {
+  "class": "dl-scroll"
+};
+var _hoisted_143 = {
+  "class": "table table-bordered table-sm dl-hasil",
+  style: {
+    "font-size": "small"
+  }
+};
+var _hoisted_144 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    colspan: "4",
+    "class": "text-center text-uppercase abu-abu-gelap",
+    style: {
+      "padding": "5px"
+    }
+  }, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h6", {
+    style: {
+      "margin": "0"
+    }
+  }, "Jenis Pelayanan yang dinilai")], -1 /* HOISTED */);
+});
+var _hoisted_145 = {
+  colspan: "4",
+  "class": "text-center text-uppercase abu-abu",
+  style: {
+    "padding": "5px"
+  }
+};
+var _hoisted_146 = {
+  style: {
+    "margin": "0"
+  }
+};
+var _hoisted_147 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    colspan: "4",
+    "class": "text-center text-uppercase abu-abu-gelap",
+    style: {
+      "padding": "5px"
+    }
+  }, [/*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h6", {
+    style: {
+      "margin": "0"
+    }
+  }, "Tahun Penilaian")], -1 /* HOISTED */);
+});
+var _hoisted_148 = {
+  colspan: "4",
+  "class": "text-center text-uppercase abu-abu",
+  style: {
+    "padding": "5px"
+  }
+};
+var _hoisted_149 = {
+  style: {
+    "margin": "0"
+  }
+};
+var _hoisted_150 = {
+  key: 0
+};
+var _hoisted_151 = {
+  rowspan: "9",
+  colspan: "4",
+  "class": "text-center text-uppercase centered",
+  style: {
+    "padding": "5px"
+  }
+};
+var _hoisted_152 = {
+  style: {
+    "margin": "0",
+    "font-size": "40px !important"
+  }
+};
+var _hoisted_153 = {
+  style: {
+    "margin": "0"
+  }
+};
+var _hoisted_154 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    colspan: "4",
+    "class": "text-center text-uppercase abu-abu-gelap",
+    style: {
+      "padding": "5px"
+    }
+  }, " Ringkasan Responden", -1 /* HOISTED */);
+});
+var _hoisted_155 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "marginpadding-minimal centered fontsmaller abu-abu-gelap"
+  }, " Jumlah Responden", -1 /* HOISTED */);
+});
+var _hoisted_156 = {
+  "class": "marginpadding-minimal centered fontsmaller",
+  colspan: "3"
+};
+var _hoisted_157 = {
+  key: 0,
+  "class": "marginpadding-minimal centered fontsmaller abu-abu-gelap",
+  rowspan: "2"
+};
+var _hoisted_158 = {
+  "class": "marginpadding-minimal abu-abu fontsmaller",
+  colspan: "2"
+};
+var _hoisted_159 = {
+  "class": "marginpadding-minimal righted fontsmaller"
+};
+var _hoisted_160 = {
+  key: 0,
+  "class": "marginpadding-minimal centered fontsmaller abu-abu-gelap",
+  rowspan: "5"
+};
+var _hoisted_161 = {
+  "class": "marginpadding-minimal abu-abu fontsmaller",
+  colspan: "2"
+};
+var _hoisted_162 = {
+  "class": "marginpadding-minimal righted fontsmaller"
+};
+var _hoisted_163 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "centered fontsmaller marginpadding-minimal abu-abu-gelap",
+    rowspan: "2"
+  }, "Pekerjaan", -1 /* HOISTED */);
+});
+var _hoisted_164 = ["colspan"];
+var _hoisted_165 = ["colspan"];
+var _hoisted_166 = /*#__PURE__*/_withScopeId(function () {
+  return /*#__PURE__*/(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", {
+    "class": "centered fontsmaller marginpadding-minimal abu-abu-gelap",
+    rowspan: "2"
+  }, "Pendidikan", -1 /* HOISTED */);
+});
+var _hoisted_167 = {
+  "class": "dl-footer"
+};
+var _hoisted_168 = ["href"];
 function render(_ctx, _cache, $props, $setup, $data, $options) {
   var _component_DataTable = (0,vue__WEBPACK_IMPORTED_MODULE_0__.resolveComponent)("DataTable");
   return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" <div class=\"content-header\">\r\n        <div class=\"container\">\r\n            <div class=\"row mb-2 justify-content-md-center\"> "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" <div class=\"col-sm-6\">\r\n                    <h1 class=\"m-0\"> Rekapitulasi Tahun <strong> {{ year }}</strong></h1>\r\n                </div>\r\n                <div class=\"col-sm-6\">\r\n                    <ol class=\"breadcrumb float-sm-right\">\r\n                        <li class=\"breadcrumb-item\"><a href=\"#\">Survey IKM</a></li>\r\n                        <li class=\"breadcrumb-item\"><a href=\"#\">Rekapitulasi</a></li>\r\n                        <li class=\"breadcrumb-item active\">Index</li>\r\n                    </ol>\r\n                </div> "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" <div class=\"col-12 text-center justify-content-center\">\r\n                    <h5 style=\"text-transform: uppercase; margin: 0 !important;\">\r\n                        Rekapitulasi Data Survey Kepuasan Masyarakat Per Layanan\r\n                    </h5>\r\n                    <h5 style=\"text-transform: uppercase; margin: 0 !important;\">\r\n                        KANTOR KEMENTERIAN AGAMA KABUPATEN PESISIR SELATAN TAHUN {{ year }}\r\n                    </h5>\r\n                  \r\n                </div> "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" </div>\r\n        </div>\r\n    </div> "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_1, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_2, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("  "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("  "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_3, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_4, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_5, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_6, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_7, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h4", _hoisted_8, [$data.tipe_survey === 'ikm' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("span", _hoisted_9, "Indeks Kepuasan Masyarakat")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), $data.tipe_survey === 'ipk' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("span", _hoisted_10, "Indeks Persepsi Korupsi")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), _hoisted_11, _hoisted_12]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h4", _hoisted_13, " KANTOR KEMENTERIAN AGAMA KABUPATEN PESISIR SELATAN TAHUN " + (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.year), 1 /* TEXT */)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_14, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("table", _hoisted_15, [_hoisted_16, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tbody", null, [((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.factored_recapitulation, function (recap) {
@@ -602,7 +1032,12 @@ function render(_ctx, _cache, $props, $setup, $data, $options) {
       "class": "centered marginpadding-minimal",
       key: name
     }, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(value) + " orang ", 1 /* TEXT */);
-  }), 128 /* KEYED_FRAGMENT */))])])])])])])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("  "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_57, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_58, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_59, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_60, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_61, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h4", _hoisted_62, [$data.tipe_survey === 'ikm' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("span", _hoisted_63, "Indeks Kepuasan Masyarakat")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), $data.tipe_survey === 'ipk' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("span", _hoisted_64, "Indeks Persepsi Korupsi")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), _hoisted_65, _hoisted_66]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h4", _hoisted_67, " KANTOR KEMENTERIAN AGAMA KABUPATEN PESISIR SELATAN TAHUN " + (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.year), 1 /* TEXT */)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_68, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createVNode)(_component_DataTable, {
+  }), 128 /* KEYED_FRAGMENT */))])])])])])])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("  "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_57, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_58, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_59, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_60, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_61, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h4", _hoisted_62, [$data.tipe_survey === 'ikm' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("span", _hoisted_63, "Indeks Kepuasan Masyarakat")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), $data.tipe_survey === 'ipk' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("span", _hoisted_64, "Indeks Persepsi Korupsi")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), _hoisted_65, _hoisted_66]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h4", _hoisted_67, " KANTOR KEMENTERIAN AGAMA KABUPATEN PESISIR SELATAN TAHUN " + (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.year), 1 /* TEXT */)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", {
+    "class": "col-12",
+    onClick: _cache[0] || (_cache[0] = function () {
+      return $options.onAksiClick && $options.onAksiClick.apply($options, arguments);
+    })
+  }, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createVNode)(_component_DataTable, {
     columns: $data.columns,
     data: $data.data,
     "class": "table table-hover table-bordered well wells",
@@ -620,27 +1055,89 @@ function render(_ctx, _cache, $props, $setup, $data, $options) {
     }
   }, {
     "default": (0,vue__WEBPACK_IMPORTED_MODULE_0__.withCtx)(function () {
-      return [_hoisted_69, _hoisted_70];
+      return [_hoisted_68, _hoisted_69];
     }),
     _: 1 /* STABLE */
-  }, 8 /* PROPS */, ["columns", "data"])])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" <div class=\"card\">\r\n        <div class=\"card-header\">\r\n            <h4 class=\"card-title m-0\">Rekapitulasi Tahun <strong> {{ year }}</strong></h4>\r\n        </div>\r\n\r\n        <div class=\"card-body\" style=\"overflow-x:auto;\">\r\n\r\n            <DataTable :columns=\"columns\" :data=\"data\" class=\"table table-hover table-bordered well wells\"\r\n                width=\"100%\" :options=\"{ order: false, sort: false, paging: false, searching: false }\"\r\n                style=\"font-size:small !important;\">\r\n                <thead>\r\n                    <tr>\r\n                        <th>No</th>\r\n                        <th width=\"35%\" class=\"fontsmaller\">Nama Layanan</th>\r\n                        <th class=\"text-center fontsmaller\">Nilai Index Pelayanan</th>\r\n                        <th>Konversi</th>\r\n                        <th>Mutu Pelayanan</th>\r\n                        <th>Jumlah Responden</th>\r\n                        <th width=\"15%\">Aksi</th>\r\n                    </tr>\r\n                </thead>\r\n                <tbody>\r\n\r\n                </tbody>\r\n            </DataTable>\r\n\r\n        </div>\r\n    </div> ")])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_71, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_72, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_73, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_74, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("button", _hoisted_75, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("a", {
+  }, 8 /* PROPS */, ["columns", "data"])])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" <div class=\"card\">\r\n        <div class=\"card-header\">\r\n            <h4 class=\"card-title m-0\">Rekapitulasi Tahun <strong> {{ year }}</strong></h4>\r\n        </div>\r\n\r\n        <div class=\"card-body\" style=\"overflow-x:auto;\">\r\n\r\n            <DataTable :columns=\"columns\" :data=\"data\" class=\"table table-hover table-bordered well wells\"\r\n                width=\"100%\" :options=\"{ order: false, sort: false, paging: false, searching: false }\"\r\n                style=\"font-size:small !important;\">\r\n                <thead>\r\n                    <tr>\r\n                        <th>No</th>\r\n                        <th width=\"35%\" class=\"fontsmaller\">Nama Layanan</th>\r\n                        <th class=\"text-center fontsmaller\">Nilai Index Pelayanan</th>\r\n                        <th>Konversi</th>\r\n                        <th>Mutu Pelayanan</th>\r\n                        <th>Jumlah Responden</th>\r\n                        <th width=\"15%\">Aksi</th>\r\n                    </tr>\r\n                </thead>\r\n                <tbody>\r\n\r\n                </tbody>\r\n            </DataTable>\r\n\r\n        </div>\r\n    </div> ")])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_70, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_71, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_72, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_73, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("button", _hoisted_74, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("a", {
     "class": "text-white",
     href: '/api/cetak_tabulasi/' + $data.tipe_survey + '/' + $data.year,
     target: "_blank",
     rel: "noopener noreferrer"
-  }, "Cetak Tabulasi Data", 8 /* PROPS */, _hoisted_76)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("button", _hoisted_77, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("a", {
+  }, "Cetak Tabulasi Data", 8 /* PROPS */, _hoisted_75)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("button", _hoisted_76, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("a", {
     "class": "text-white",
     href: '/api/cetak_hasil/' + $data.tipe_survey + '/' + $data.year,
     target: "_blank",
     rel: "noopener noreferrer"
-  }, "Cetak Hasil", 8 /* PROPS */, _hoisted_78)])])])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_79, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_80, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_81, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_82, [_hoisted_83, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("a", {
+  }, "Cetak Hasil", 8 /* PROPS */, _hoisted_77)])])])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_78, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_79, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_80, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_81, [_hoisted_82, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("a", {
     href: $data.calcurl + $data.year
-  }, "Sinkronkan", 8 /* PROPS */, _hoisted_84)])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_85, [((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.dataunit, function (item) {
+  }, "Sinkronkan", 8 /* PROPS */, _hoisted_83)])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_84, [((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.dataunit, function (item) {
     return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("div", {
       "class": "col-md-3",
       key: item.id_unit_rekap_triwulan
-    }, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_86, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_87, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h4", _hoisted_88, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(item.unit.name), 1 /* TEXT */)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_89, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h1", null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(item.konversi), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h3", null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(item.mutu_pelayanan), 1 /* TEXT */)])])]);
-  }), 128 /* KEYED_FRAGMENT */))])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" <div class=\"row\">\r\n\r\n                        <div class=\"card col-md-3\" v-for=\"item in dataunit\" :key=\"item.id_unit_rekap_triwulan\">\r\n                            <div class=\"card-header\">\r\n                                <h4 class=\"my-0 font-weight-normal\">{{ item.unit.name }}</h4>\r\n                            </div>\r\n                        </div>\r\n\r\n                    </div> "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" <h1 class=\"card-title pricing-card-title\">$0 <small class=\"text-muted\">/ mo</small></h1> ")])])], 2112 /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */);
+    }, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_85, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_86, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h4", _hoisted_87, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(item.unit.name), 1 /* TEXT */)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_88, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h1", null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(item.konversi), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h3", null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(item.mutu_pelayanan), 1 /* TEXT */)])])]);
+  }), 128 /* KEYED_FRAGMENT */))])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" <div class=\"row\">\r\n\r\n                        <div class=\"card col-md-3\" v-for=\"item in dataunit\" :key=\"item.id_unit_rekap_triwulan\">\r\n                            <div class=\"card-header\">\r\n                                <h4 class=\"my-0 font-weight-normal\">{{ item.unit.name }}</h4>\r\n                            </div>\r\n                        </div>\r\n\r\n                    </div> "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" <h1 class=\"card-title pricing-card-title\">$0 <small class=\"text-muted\">/ mo</small></h1> ")]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" Modal Detail Layanan "), $data.detailModal.show ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("div", {
+    key: 0,
+    "class": "dl-backdrop",
+    onClick: _cache[3] || (_cache[3] = (0,vue__WEBPACK_IMPORTED_MODULE_0__.withModifiers)(function () {
+      return $options.closeDetail && $options.closeDetail.apply($options, arguments);
+    }, ["self"]))
+  }, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_89, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_90, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", null, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_91, [$data.tipe_survey === 'ikm' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("span", _hoisted_92, "Indeks Kepuasan Masyarakat")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), $data.tipe_survey === 'ipk' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("span", _hoisted_93, "Indeks Persepsi Korupsi")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createTextVNode)(" · Tahun " + (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.year), 1 /* TEXT */)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h5", _hoisted_94, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.nama), 1 /* TEXT */), $data.detailModal.data && $data.detailModal.data.layanan.unit ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("div", _hoisted_95, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.layanan.unit), 1 /* TEXT */)) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("button", {
+    type: "button",
+    "class": "dl-close",
+    "aria-label": "Tutup",
+    onClick: _cache[1] || (_cache[1] = function () {
+      return $options.closeDetail && $options.closeDetail.apply($options, arguments);
+    })
+  }, "×")]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_96, [$data.detailModal.loading ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("div", _hoisted_97, "Memuat data...")) : $data.detailModal.error ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("div", _hoisted_98, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.error), 1 /* TEXT */)) : $data.detailModal.data ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("div", _hoisted_99, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" Ringkasan "), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_100, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_101, [_hoisted_102, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_103, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.index_pelayanan), 1 /* TEXT */)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_104, [_hoisted_105, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_106, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.konversi), 1 /* TEXT */)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_107, [_hoisted_108, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_109, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.mutu_pelayanan), 1 /* TEXT */)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_110, [_hoisted_111, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_112, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.total_responden), 1 /* TEXT */)])]), $data.detailModal.data.total_responden === 0 ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("div", _hoisted_113, " Belum ada responden (status approved) untuk layanan ini pada tahun " + (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.year) + ". ", 1 /* TEXT */)) : ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("div", _hoisted_114, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" Per Unsur "), _hoisted_115, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_116, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("table", _hoisted_117, [_hoisted_118, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tbody", null, [((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.detailModal.data.factored_recapitulation, function (recap) {
+    return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("tr", {
+      key: recap.key
+    }, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_119, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.key), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.unsur), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_120, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.summed), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_121, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.average), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_122, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.weighted_average), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_123, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.weighted), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_124, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.distribusi[1]), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_125, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.distribusi[2]), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_126, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.distribusi[3]), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_127, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(recap.distribusi[4]), 1 /* TEXT */)]);
+  }), 128 /* KEYED_FRAGMENT */)), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [_hoisted_128, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_129, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.nilai_unsur), 1 /* TEXT */), _hoisted_130])])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" Per Triwulan "), $data.detailModal.data.per_triwulan && $data.detailModal.data.per_triwulan.length ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("div", _hoisted_131, [_hoisted_132, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_133, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("table", _hoisted_134, [_hoisted_135, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tbody", null, [((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.detailModal.data.per_triwulan, function (tw) {
+    return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("tr", {
+      key: tw.triwulan
+    }, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_136, "Triwulan " + (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.romawi[tw.triwulan]), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_137, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(tw.jumlah_responden), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_138, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(tw.jumlah_responden ? tw.index_pelayanan : '-'), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_139, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(tw.jumlah_responden ? tw.konversi : '-'), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("td", _hoisted_140, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(tw.mutu_pelayanan), 1 /* TEXT */)]);
+  }), 128 /* KEYED_FRAGMENT */))])])])])) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)(" Rangkuman Hasil (model sama dengan cetak_hasil) "), _hoisted_141, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_142, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("table", _hoisted_143, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("thead", null, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [_hoisted_144, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", _hoisted_145, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h6", _hoisted_146, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.layanan.name), 1 /* TEXT */)])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [_hoisted_147, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", _hoisted_148, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h6", _hoisted_149, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createTextVNode)((0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.year) + " ", 1 /* TEXT */), $data.detailModal.data.quarter ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("span", _hoisted_150, "Triwulan " + (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.romawi[$data.detailModal.data.quarter]), 1 /* TEXT */)) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true)])])]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", _hoisted_151, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h1", _hoisted_152, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.konversi), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("h6", _hoisted_153, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.mutu_pelayanan), 1 /* TEXT */)]), _hoisted_154]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [_hoisted_155, (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", _hoisted_156, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)($data.detailModal.data.rangkuman_responden.total_responden) + " orang", 1 /* TEXT */)]), ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.detailModal.data.rangkuman_responden.gender, function (value, name) {
+    return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("tr", {
+      key: 'gender-' + name
+    }, [name === 'Laki-laki' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("th", _hoisted_157, "Jenis Kelamin")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", _hoisted_158, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(name), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", _hoisted_159, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(value) + " orang", 1 /* TEXT */)]);
+  }), 128 /* KEYED_FRAGMENT */)), ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.detailModal.data.rangkuman_responden.age, function (value, name) {
+    return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("tr", {
+      key: 'age-' + name
+    }, [name === 'Dibawah 20 Tahun' ? ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("th", _hoisted_160, "Umur")) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", _hoisted_161, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(name), 1 /* TEXT */), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("th", _hoisted_162, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(value) + " orang", 1 /* TEXT */)]);
+  }), 128 /* KEYED_FRAGMENT */)), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [_hoisted_163, ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.detailModal.data.rangkuman_responden.work, function (value, name) {
+    return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("th", {
+      key: 'work-h-' + name,
+      "class": "centered fontsmaller marginpadding-minimal abu-abu",
+      colspan: name === 'Lainnya' ? 2 : 1
+    }, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(name), 9 /* TEXT, PROPS */, _hoisted_164);
+  }), 128 /* KEYED_FRAGMENT */))]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.detailModal.data.rangkuman_responden.work, function (value, name) {
+    return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("th", {
+      key: 'work-v-' + name,
+      "class": "centered fontsmaller marginpadding-minimal",
+      colspan: name === 'Lainnya' ? 2 : 1
+    }, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(value) + " orang ", 9 /* TEXT, PROPS */, _hoisted_165);
+  }), 128 /* KEYED_FRAGMENT */))]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [_hoisted_166, ((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.detailModal.data.rangkuman_responden.education, function (value, name) {
+    return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("th", {
+      key: 'edu-h-' + name,
+      "class": "centered fontsmaller marginpadding-minimal abu-abu"
+    }, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(name), 1 /* TEXT */);
+  }), 128 /* KEYED_FRAGMENT */))]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("tr", null, [((0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(true), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)(vue__WEBPACK_IMPORTED_MODULE_0__.Fragment, null, (0,vue__WEBPACK_IMPORTED_MODULE_0__.renderList)($data.detailModal.data.rangkuman_responden.education, function (value, name) {
+    return (0,vue__WEBPACK_IMPORTED_MODULE_0__.openBlock)(), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementBlock)("th", {
+      key: 'edu-v-' + name,
+      "class": "centered fontsmaller marginpadding-minimal"
+    }, (0,vue__WEBPACK_IMPORTED_MODULE_0__.toDisplayString)(value) + " orang ", 1 /* TEXT */);
+  }), 128 /* KEYED_FRAGMENT */))])])])])]))])) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true)]), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("div", _hoisted_167, [(0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("a", {
+    "class": "btn-aksi-layanan btn-aksi-cetak",
+    target: "_blank",
+    rel: "noopener noreferrer",
+    href: '/api/cetak_tabulasi_layanan/' + $data.tipe_survey + '/' + $data.year + '/' + $data.detailModal.id_layanan
+  }, "Cetak Tabulasi", 8 /* PROPS */, _hoisted_168), (0,vue__WEBPACK_IMPORTED_MODULE_0__.createElementVNode)("button", {
+    type: "button",
+    "class": "dl-btn-close",
+    onClick: _cache[2] || (_cache[2] = function () {
+      return $options.closeDetail && $options.closeDetail.apply($options, arguments);
+    })
+  }, "Tutup")])])])) : (0,vue__WEBPACK_IMPORTED_MODULE_0__.createCommentVNode)("v-if", true)])], 2112 /* STABLE_FRAGMENT, DEV_ROOT_FRAGMENT */);
 }
 
 /***/ }),
@@ -787,7 +1284,7 @@ ___CSS_LOADER_EXPORT___.i(_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_u
 ___CSS_LOADER_EXPORT___.i(_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_bootstrap_dist_css_bootstrap_css__WEBPACK_IMPORTED_MODULE_2__["default"]);
 ___CSS_LOADER_EXPORT___.i(_node_modules_css_loader_dist_cjs_js_clonedRuleSet_9_use_1_node_modules_datatables_net_bs5_css_dataTables_bootstrap5_css__WEBPACK_IMPORTED_MODULE_3__["default"]);
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, "\n.content-wrapper[data-v-04bdf676] {\r\n    margin-left: 0 !important;\n}\n.marginpadding-minimal[data-v-04bdf676] {\r\n    padding: 5px !important;\r\n    margin: 5px !important;\n}\n.marginpadding-minimal th[data-v-04bdf676] {\r\n    padding: 5px !important;\r\n    margin: 5px !important;\n}\n.centered[data-v-04bdf676] {\r\n    text-align: center;\r\n    vertical-align: middle;\n}\n.abu-abu-gelap[data-v-04bdf676] {\r\n    background-color: silver;\n}\n.abu-abu[data-v-04bdf676] {\r\n    background-color: whitesmoke;\n}\n.righted[data-v-04bdf676] {\r\n    text-align: right;\r\n    vertical-align: middle;\n}\n.main-footer[data-v-04bdf676] {\r\n    margin-left: 0 !important;\n}\n.main-header[data-v-04bdf676] {\r\n    margin-left: 0 !important;\n}\n.main-header[data-v-04bdf676] {\r\n    --bs-navbar-padding-x: 1rem !important;\n}\n.fontsmaller[data-v-04bdf676] {\r\n    font-size: x-small !important;\n}\n.smallfont[data-v-04bdf676] {\r\n    font-size: x-small !important;\n}\r\n", ""]);
+___CSS_LOADER_EXPORT___.push([module.id, "\n.content-wrapper[data-v-04bdf676] {\r\n    margin-left: 0 !important;\n}\n.marginpadding-minimal[data-v-04bdf676] {\r\n    padding: 5px !important;\r\n    margin: 5px !important;\n}\n.marginpadding-minimal th[data-v-04bdf676] {\r\n    padding: 5px !important;\r\n    margin: 5px !important;\n}\n.centered[data-v-04bdf676] {\r\n    text-align: center;\r\n    vertical-align: middle;\n}\n.abu-abu-gelap[data-v-04bdf676] {\r\n    background-color: silver;\n}\n.abu-abu[data-v-04bdf676] {\r\n    background-color: whitesmoke;\n}\n.righted[data-v-04bdf676] {\r\n    text-align: right;\r\n    vertical-align: middle;\n}\n.main-footer[data-v-04bdf676] {\r\n    margin-left: 0 !important;\n}\n.main-header[data-v-04bdf676] {\r\n    margin-left: 0 !important;\n}\n.main-header[data-v-04bdf676] {\r\n    --bs-navbar-padding-x: 1rem !important;\n}\n.fontsmaller[data-v-04bdf676] {\r\n    font-size: x-small !important;\n}\n.smallfont[data-v-04bdf676] {\r\n    font-size: x-small !important;\n}\r\n\r\n/* Tombol kolom Aksi (HTML dari server, jadi pakai :deep) */\n[data-v-04bdf676] .btn-aksi-layanan {\r\n    display: inline-block;\r\n    font-size: x-small;\r\n    line-height: 1.4;\r\n    padding: 3px 9px;\r\n    margin: 1px 2px;\r\n    border-radius: 4px;\r\n    color: #fff !important;\r\n    text-decoration: none !important;\r\n    cursor: pointer;\r\n    white-space: nowrap;\n}\n[data-v-04bdf676] .btn-aksi-detail,\r\n.btn-aksi-detail[data-v-04bdf676] {\r\n    background-color: #007bff;\n}\n[data-v-04bdf676] .btn-aksi-cetak,\r\n.btn-aksi-cetak[data-v-04bdf676] {\r\n    background-color: #6c757d;\n}\n.btn-aksi-layanan[data-v-04bdf676] {\r\n    display: inline-block;\r\n    font-size: small;\r\n    padding: 6px 14px;\r\n    border-radius: 4px;\r\n    color: #fff !important;\r\n    text-decoration: none !important;\n}\r\n\r\n/* Modal Detail Layanan */\n.dl-backdrop[data-v-04bdf676] {\r\n    position: fixed;\r\n    inset: 0;\r\n    background: rgba(0, 0, 0, 0.55);\r\n    z-index: 2000;\r\n    display: flex;\r\n    align-items: flex-start;\r\n    justify-content: center;\r\n    padding: 30px 12px;\r\n    overflow-y: auto;\n}\n.dl-dialog[data-v-04bdf676] {\r\n    background: #fff;\r\n    width: 100%;\r\n    max-width: 1000px;\r\n    border-radius: 6px;\r\n    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);\r\n    display: flex;\r\n    flex-direction: column;\r\n    max-height: calc(100vh - 60px);\n}\n.dl-header[data-v-04bdf676] {\r\n    display: flex;\r\n    justify-content: space-between;\r\n    align-items: flex-start;\r\n    padding: 14px 18px;\r\n    border-bottom: 1px solid #dee2e6;\n}\n.dl-title[data-v-04bdf676] {\r\n    margin: 2px 0;\r\n    font-weight: 600;\n}\n.dl-sub[data-v-04bdf676] {\r\n    font-size: small;\r\n    color: #6c757d;\r\n    text-transform: uppercase;\n}\n.dl-close[data-v-04bdf676] {\r\n    background: none;\r\n    border: 0;\r\n    font-size: 28px;\r\n    line-height: 1;\r\n    cursor: pointer;\r\n    color: #6c757d;\n}\n.dl-body[data-v-04bdf676] {\r\n    padding: 16px 18px;\r\n    overflow-y: auto;\n}\n.dl-footer[data-v-04bdf676] {\r\n    padding: 12px 18px;\r\n    border-top: 1px solid #dee2e6;\r\n    display: flex;\r\n    justify-content: flex-end;\r\n    gap: 8px;\n}\n.dl-btn-close[data-v-04bdf676] {\r\n    border: 1px solid #adb5bd;\r\n    background: #fff;\r\n    border-radius: 4px;\r\n    padding: 6px 14px;\r\n    font-size: small;\r\n    cursor: pointer;\n}\n.dl-cards[data-v-04bdf676] {\r\n    display: flex;\r\n    flex-wrap: wrap;\r\n    gap: 10px;\r\n    margin-bottom: 14px;\n}\n.dl-card[data-v-04bdf676] {\r\n    flex: 1 1 150px;\r\n    border: 1px solid #dee2e6;\r\n    border-radius: 6px;\r\n    text-align: center;\r\n    padding: 10px 8px;\r\n    background: whitesmoke;\n}\n.dl-card-label[data-v-04bdf676] {\r\n    font-size: x-small;\r\n    text-transform: uppercase;\r\n    color: #6c757d;\n}\n.dl-card-value[data-v-04bdf676] {\r\n    font-size: 28px;\r\n    font-weight: 700;\n}\n.dl-card-value-sm[data-v-04bdf676] {\r\n    font-size: 16px;\r\n    padding: 8px 0;\n}\n.dl-section[data-v-04bdf676] {\r\n    margin: 18px 0 8px;\r\n    font-weight: 600;\r\n    text-transform: uppercase;\n}\n.dl-scroll[data-v-04bdf676] {\r\n    overflow-x: auto;\n}\n.dl-table[data-v-04bdf676] {\r\n    font-size: small;\r\n    background: #fff;\n}\n.dl-table thead th[data-v-04bdf676] {\r\n    background: silver;\n}\n.dl-hasil[data-v-04bdf676] {\r\n    background: #fff;\r\n    min-width: 760px;\n}\r\n", ""]);
 // Exports
 /* harmony default export */ const __WEBPACK_DEFAULT_EXPORT__ = (___CSS_LOADER_EXPORT___);
 

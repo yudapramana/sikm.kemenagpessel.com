@@ -113,50 +113,62 @@
         <!-- Write HTML just like a web page -->
         <article class="centered" style="text-transform: uppercase !important; margin-bottom:23pt; font-size:15pt;">
             <span style="font-weight: bolder;">Tabulasi Data Survey</span> <br>
+            @isset($layanan_name)
+                <span style="font-weight: bolder; font-size:12pt;">{{ $layanan_name }}</span> <br>
+            @endisset
+            @if (!empty($nama_unit) || isset($year))
+                <span style="font-size:10pt;">
+                    @if (!empty($nama_unit))
+                        {{ $nama_unit }} &middot;
+                    @endif
+                    @isset($tipe_survey)
+                        {{ strtoupper($tipe_survey) }} &middot;
+                    @endisset
+                    @isset($year)
+                        Tahun {{ $year }}
+                    @endisset
+                    @if (!empty($quarter))
+                        &middot; Triwulan {{ ['1' => 'I', '2' => 'II', '3' => 'III', '4' => 'IV'][$quarter] ?? $quarter }}
+                    @endif
+                </span> <br>
+            @endif
             &nbsp;
-            <table class="table table-hover table-bordered well wells dataTable no-footer"
-                style="font-size: small; width:100%; height:100%">
+            <table class="table table-hover table-bordered well wells dataTable no-footer" style="font-size: small; width:100%; height:100%">
                 <thead>
                     <tr>
                         <th rowspan="2" class="fontsmaller" width="15%">Responden</th>
-                        <th colspan="9" class="fontsmaller">Unsur Pertanyaan dan Jawaban</th>
+                        <th colspan="{{ count($unsur_sikm) }}" class="fontsmaller">Unsur Pertanyaan dan Jawaban</th>
                         <th rowspan="2" class="fontsmaller" width="10%">KET</th>
 
                     </tr>
                     <tr>
-                        <th class="fontsmaller marginpadding-minimal">Q1</th>
-                        <th class="fontsmaller marginpadding-minimal">Q2</th>
-                        <th class="fontsmaller marginpadding-minimal">Q3</th>
-                        <th class="fontsmaller marginpadding-minimal">Q4</th>
-                        <th class="fontsmaller marginpadding-minimal">Q5</th>
-                        <th class="fontsmaller marginpadding-minimal">Q6</th>
-                        <th class="fontsmaller marginpadding-minimal">Q7</th>
-                        <th class="fontsmaller marginpadding-minimal">Q8</th>
-                        <th class="fontsmaller marginpadding-minimal">Q9</th>
+                        @foreach ($unsur_sikm as $i => $item)
+                            <th class="fontsmaller marginpadding-minimal">Q{{ $i + 1 }}</th>
+                        @endforeach
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($surveys as $key => $survey)
-                    <tr>
-                        <td class="fontsmaller marginpadding-minimal">{{ $key+1 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">{{ $survey->answer_1 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">{{ $survey->answer_2 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">{{ $survey->answer_3 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">{{ $survey->answer_4 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">{{ $survey->answer_5 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">{{ $survey->answer_6 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">{{ $survey->answer_7 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">{{ $survey->answer_8 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">{{ $survey->answer_9 }}</td>
-                        <td class="fontsmaller marginpadding-minimal">-</td>
+                        <tr>
+                            <td class="fontsmaller marginpadding-minimal">{{ $key + 1 }}</td>
+                            @foreach ($unsur_sikm as $item)
+                                <td class="fontsmaller marginpadding-minimal">{{ $survey->{'answer_' . $item['key']} }}</td>
+                            @endforeach
+                            <td class="fontsmaller marginpadding-minimal">-</td>
 
-                    </tr>
+                        </tr>
                     @endforeach
+
+                    @if ($surveys->isEmpty())
+                        <tr>
+                            <td colspan="{{ count($unsur_sikm) + 2 }}" class="fontsmaller marginpadding-minimal">Belum ada responden</td>
+                        </tr>
+                    @endif
 
                     <tr>
                         <td class="fontsmaller marginpadding-minimal">Jumlah</td>
                         @foreach ($unsur_sikm as $item)
-                        <td class="fontsmaller marginpadding-minimal">{{ $item['summed'] }}</td>
+                            <td class="fontsmaller marginpadding-minimal">{{ $item['summed'] }}</td>
                         @endforeach
 
                         <td class="fontsmaller marginpadding-minimal">{{ $summed_total }}</td>
@@ -165,7 +177,7 @@
                     <tr>
                         <td class="fontsmaller marginpadding-minimal">Nilai Rata-Rata (NRR)</td>
                         @foreach ($unsur_sikm as $item)
-                        <td class="fontsmaller marginpadding-minimal">{{ $item['average'] }}</td>
+                            <td class="fontsmaller marginpadding-minimal">{{ $item['average'] }}</td>
                         @endforeach
 
                         <td class="fontsmaller marginpadding-minimal">{{ $summed_avg }}</td>
@@ -174,7 +186,7 @@
                     <tr>
                         <td class="fontsmaller marginpadding-minimal">NRR Tertimbang</td>
                         @foreach ($unsur_sikm as $item)
-                        <td class="fontsmaller marginpadding-minimal">{{ $item['weighted'] }}</td>
+                            <td class="fontsmaller marginpadding-minimal">{{ $item['weighted'] }}</td>
                         @endforeach
 
                         <td class="fontsmaller marginpadding-minimal">{{ $summed_weighted }}</td>
