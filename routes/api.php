@@ -88,6 +88,7 @@ Route::get('/controlcenter/', function () {
             <a target="_blank" href="' . $base_uri . '/api/reset-recapitulation/2023" class="center text-center btn btn-sm btn-primary">2023</a>&nbsp
             <a target="_blank" href="' . $base_uri . '/api/reset-recapitulation/2024" class="center text-center btn btn-sm btn-primary">2024</a>
             <a target="_blank" href="' . $base_uri . '/api/reset-recapitulation/2025" class="center text-center btn btn-sm btn-primary">2025</a>
+            <a target="_blank" href="' . $base_uri . '/api/reset-recapitulation/2026" class="center text-center btn btn-sm btn-primary">2026</a>
             '
         ],
         [
@@ -98,6 +99,7 @@ Route::get('/controlcenter/', function () {
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-year/ikm/2023" class="center text-center btn btn-sm btn-primary">2023</a>
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-year/ikm/2024" class="center text-center btn btn-sm btn-primary">2024</a>
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-year/ikm/2025" class="center text-center btn btn-sm btn-primary">2025</a>
+            <a target="_blank" href="' . $base_uri . '/api/calc-recap-year/ikm/2026" class="center text-center btn btn-sm btn-primary">2026</a>
             '
         ],
         [
@@ -108,6 +110,7 @@ Route::get('/controlcenter/', function () {
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-year/ipk/2023" class="center text-center btn btn-sm btn-primary">2023</a>
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-year/ipk/2024" class="center text-center btn btn-sm btn-primary">2024</a>
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-year/ipk/2025" class="center text-center btn btn-sm btn-primary">2025</a>
+            <a target="_blank" href="' . $base_uri . '/api/calc-recap-year/ipk/2026" class="center text-center btn btn-sm btn-primary">2026</a>
             '
         ],
         [
@@ -118,6 +121,7 @@ Route::get('/controlcenter/', function () {
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-quarter/ikm/2023" class="center text-center btn btn-sm btn-primary">2023</a>
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-quarter/ikm/2024" class="center text-center btn btn-sm btn-primary">2024</a>
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-quarter/ikm/2025" class="center text-center btn btn-sm btn-primary">2025</a>
+            <a target="_blank" href="' . $base_uri . '/api/calc-recap-quarter/ikm/2026" class="center text-center btn btn-sm btn-primary">2026</a>
             '
         ],
         [
@@ -128,6 +132,7 @@ Route::get('/controlcenter/', function () {
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-quarter/ipk/2023" class="center text-center btn btn-sm btn-primary">2023</a>
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-quarter/ipk/2024" class="center text-center btn btn-sm btn-primary">2024</a>
             <a target="_blank" href="' . $base_uri . '/api/calc-recap-quarter/ipk/2025" class="center text-center btn btn-sm btn-primary">2025</a>
+            <a target="_blank" href="' . $base_uri . '/api/calc-recap-quarter/ipk/2026" class="center text-center btn btn-sm btn-primary">2026</a>
             '
         ],
         [
@@ -138,6 +143,7 @@ Route::get('/controlcenter/', function () {
             <a target="_blank" href="' . $base_uri . '/api/reset-to-submitted/2023" class="center text-center btn btn-sm btn-primary">2023</a>
             <a target="_blank" href="' . $base_uri . '/api/reset-to-submitted/2024" class="center text-center btn btn-sm btn-primary">2024</a>
             <a target="_blank" href="' . $base_uri . '/api/reset-to-submitted/2025" class="center text-center btn btn-sm btn-primary">2025</a>
+            <a target="_blank" href="' . $base_uri . '/api/reset-to-submitted/2026" class="center text-center btn btn-sm btn-primary">2026</a>
             '
         ],
         [
@@ -148,6 +154,7 @@ Route::get('/controlcenter/', function () {
             <a target="_blank" href="' . $base_uri . '/api/pull-to-approved/2023" class="center text-center btn btn-sm btn-primary">2023</a>
             <a target="_blank" href="' . $base_uri . '/api/pull-to-approved/2024" class="center text-center btn btn-sm btn-primary">2024</a>
             <a target="_blank" href="' . $base_uri . '/api/pull-to-approved/2025" class="center text-center btn btn-sm btn-primary">2025</a>
+            <a target="_blank" href="' . $base_uri . '/api/pull-to-approved/2026" class="center text-center btn btn-sm btn-primary">2026</a>
             '
         ],
     ];
